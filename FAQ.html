@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>업무 FAQ 검색 도우미</title>
+  <style>
+    :root { --purple:#6d4aff; --deep:#24134f; --ink:#29243b; --muted:#776f8e; --line:#e9e3f6; --soft:#f7f4ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); font-family: pretendard, "Noto Sans KR", system-ui, sans-serif; background:linear-gradient(135deg,#f7f4ff 0%,#fbfaff 50%,#f0ebff 100%); min-height:100vh; }
+    .wrap { width:min(1080px, calc(100% - 36px)); margin:0 auto; padding:48px 0 64px; }
+    header { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:28px; }
+    .eyebrow { color:var(--purple); font-size:13px; font-weight:800; letter-spacing:.12em; margin-bottom:10px; }
+    h1 { color:var(--deep); margin:0; font-size:clamp(30px,5vw,48px); letter-spacing:-.06em; }
+    .intro { color:var(--muted); margin:12px 0 0; font-size:15px; }
+    .count-card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px 20px; min-width:132px; box-shadow:0 8px 24px #4321a00c; }
+    .count-card strong { display:block; color:var(--purple); font-size:26px; line-height:1; }
+    .count-card span { color:var(--muted); font-size:12px; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:24px; padding:24px; box-shadow:0 18px 50px #4321a012; }
+    .search-box { display:flex; gap:10px; margin-bottom:22px; }
+    input { flex:1; border:2px solid #e6def9; border-radius:14px; padding:16px 18px; font-size:16px; color:var(--ink); outline:none; transition:.2s; }
+    input:focus { border-color:var(--purple); box-shadow:0 0 0 4px #6d4aff18; }
+    button { border:0; cursor:pointer; font:inherit; }
+    .all-btn { background:var(--purple); color:#fff; padding:0 22px; border-radius:14px; font-weight:700; white-space:nowrap; }
+    .filter-label { color:var(--muted); font-size:13px; font-weight:800; margin:0 0 10px; }
+    .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; }
+    .filter { background:var(--soft); color:#665b82; padding:9px 15px; border-radius:999px; font-size:14px; }
+    .filter.active { background:#e8e1ff; color:#4e30d0; box-shadow:inset 0 0 0 1px #b9a9ff; font-weight:800; }
+    .result-head { display:flex; align-items:center; justify-content:space-between; padding:16px 0 12px; border-top:1px solid var(--line); }
+    .result-head h2 { font-size:17px; margin:0; letter-spacing:-.03em; }
+    .hint { color:var(--muted); font-size:13px; }
+    .results { display:grid; gap:12px; }
+    .faq { border:1px solid var(--line); border-radius:18px; padding:20px; background:linear-gradient(180deg,#fff,#fcfbff); }
+    .faq-top { display:flex; justify-content:space-between; gap:16px; align-items:start; }
+    .faq h3 { margin:0; color:var(--deep); font-size:17px; line-height:1.5; letter-spacing:-.03em; }
+    .badge { flex:none; background:#eee9ff; color:#6043dc; border-radius:999px; padding:6px 11px; font-size:12px; font-weight:800; }
+    .answer { color:#514b61; line-height:1.75; margin:12px 0 0; font-size:14px; }
+    mark { background:#ffe49a; color:inherit; border-radius:4px; padding:0 2px; }
+    .empty { text-align:center; padding:54px 20px; color:var(--muted); background:var(--soft); border-radius:16px; }
+    .empty strong { color:var(--deep); display:block; margin-bottom:8px; }
+    @media (max-width:620px) { .wrap{padding-top:30px}.header{display:block} header{display:block}.count-card{margin-top:18px;width:max-content}.search-box{display:grid}.all-btn{padding:13px}.faq-top{display:block}.badge{display:inline-block;margin-top:12px} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div><div class="eyebrow">INTERNAL WORK GUIDE</div><h1>업무 FAQ 검색</h1><p class="intro">궁금한 업무를 검색하면 관련 FAQ를 빠르게 찾아볼 수 있어요.</p></div>
+      <div class="count-card"><strong id="totalCount">0</strong><span>전체 FAQ</span></div>
+    </header>
+    <section class="panel" aria-label="FAQ 검색 영역">
+      <div class="search-box"><input id="searchInput" type="search" placeholder="질문이나 키워드를 입력하세요." aria-label="질문이나 키워드 검색" /><button class="all-btn" id="allButton">전체보기</button></div>
+      <p class="filter-label">분류</p><div class="filters" id="filters"></div>
+      <div class="result-head"><h2>검색 결과 <span id="resultCount" style="color:var(--purple)">0건</span></h2><span class="hint" id="searchHint">전체 FAQ를 보여드려요</span></div>
+      <div class="results" id="results"></div>
+    </section>
+  </main>
+  <script>
+    const faqs = [
+      { category:"교육", question:"교육 신청은 어디에서 하나요?", answer:"교육 포털의 과정 검색 후 신청 메뉴를 사용합니다." },
+      { category:"교육", question:"신청한 교육을 취소하려면 어떻게 하나요?", answer:"신청내역에서 취소 가능 여부를 확인합니다." },
+      { category:"문서", question:"주간 업무보고에는 무엇을 넣어야 하나요?", answer:"주요 실적, 이슈, 다음 주 계획을 중심으로 작성합니다." },
+      { category:"IT", question:"사내 시스템 접속이 되지 않습니다.", answer:"네트워크, 브라우저, 계정 상태를 순서대로 확인합니다." },
+      { category:"보안", question:"ChatGPT에 내부 업무자료를 넣어도 되나요?", answer:"교육에서는 합성자료를 사용하고, 실제 자료는 조직의 보안 및 AI 사용 기준을 먼저 확인합니다." },
+      { category:"인사", question:"잔여 연차는 어디서 보나요?", answer:"e-hr에서 보면됩니다." },
+      { category:"복지", question:"사내카페는 어디에있나요?", answer:"1층에 있습니다." }
+    ];
+    const input=document.querySelector('#searchInput'), filters=document.querySelector('#filters'), results=document.querySelector('#results');
+    let category='전체';
+    const categories=['전체', ...new Set(faqs.map(f=>f.category))];
+    document.querySelector('#totalCount').textContent=faqs.length;
+    function escapeHTML(value){return value.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+    function highlight(value, term){ const safe=escapeHTML(value); if(!term) return safe; const re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'); return safe.replace(re,m=>`<mark>${m}</mark>`); }
+    function renderFilters(){ filters.innerHTML=categories.map(c=>`<button class="filter ${c===category?'active':''}" data-category="${c}">${c}</button>`).join(''); document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{category=b.dataset.category;renderFilters();render();}); }
+    function render(){ const term=input.value.trim().toLowerCase(); const found=faqs.filter(f=>(category==='전체'||f.category===category)&&(!term||`${f.question} ${f.answer} ${f.category}`.toLowerCase().includes(term))); document.querySelector('#resultCount').textContent=`${found.length}건`; document.querySelector('#searchHint').textContent=term?`“${input.value.trim()}” 검색 결과`:'전체 FAQ를 보여드려요'; results.innerHTML=found.length?found.map(f=>`<article class="faq"><div class="faq-top"><h3>${highlight(f.question,term)}</h3><span class="badge">${escapeHTML(f.category)}</span></div><p class="answer">${highlight(f.answer,term)}</p></article>`).join(''):`<div class="empty"><strong>검색 결과가 없어요.</strong>다른 키워드나 분류로 다시 검색해 보세요.</div>`; }
+    input.addEventListener('input',render); document.querySelector('#allButton').onclick=()=>{input.value='';category='전체';renderFilters();render();input.focus();}; renderFilters();render();
+  </script>
+</body>
+</html>
